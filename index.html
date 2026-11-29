@@ -2881,6 +2881,13 @@
         <div><strong id="special-writing-count">0</strong><span>作文题</span></div>
         <div><strong id="special-translation-count">0</strong><span>翻译篇</span></div>
       </div>
+      <div class="ai-settings-card">
+        <div>
+          <strong>DeepSeek API Key</strong>
+          <p id="ai-key-status">未配置个人 API Key，当前使用本地规则评分。</p>
+        </div>
+        <button class="key-toggle" style="position:static;min-height:38px;padding:0 12px" data-action="open-ai-settings">填写 Key</button>
+      </div>
       <div class="special-grid">
         <button class="special-card listening" data-exam-section="listening">
           <span class="special-icon">听</span>
@@ -2906,13 +2913,6 @@
           <h3>翻译训练</h3>
           <p>随机抽取中文句子，或整篇逐句翻译，实时对照参考译文评分。</p>
         </button>
-      </div>
-      <div class="ai-settings-card">
-        <div>
-          <strong>DeepSeek 在线精批</strong>
-          <p id="ai-key-status">未配置个人 API Key，当前使用本地规则评分。</p>
-        </div>
-        <button class="small-icon" data-action="open-ai-settings" aria-label="配置 API Key">⚙</button>
       </div>
       <p class="helper">仅载入 PDF 中可正确识别的文字内容；扫描图片页不纳入题库。</p>
     </section>
