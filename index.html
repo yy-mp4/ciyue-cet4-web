@@ -3557,11 +3557,21 @@
         .slice(0, 30);
       container.hidden = false;
       if (!matches.length) {
-        container.innerHTML = `
-          <div class="dictionary-empty">
-            内置词库没有找到“${escapeHtml(query)}”。可以尝试输入部分单词，或前往“专项”配置 DeepSeek 进行语境翻译。
-          </div>
-        `;
+        if (getAiKey()) {
+          container.innerHTML = `
+            <div class="dictionary-empty">
+              本地词库未收录“${escapeHtml(query)}”，正在通过 DeepSeek 查询…
+            </div>
+          `;
+          searchDictionaryOnline(input.value.trim(), container);
+        } else {
+          container.innerHTML = `
+            <div class="dictionary-empty">
+              本地词库未收录“${escapeHtml(query)}”。请在上方填写一次 DeepSeek Key，之后查询会自动联网补全。
+              <button class="secondary-button" data-action="open-ai-settings">填写 Key</button>
+            </div>
+          `;
+        }
         return;
       }
       container.innerHTML = matches.map(({ item }) => `
@@ -3577,6 +3587,62 @@
           </div>
         </div>
       `).join("");
+    }
+
+    async function searchDictionaryOnline(query, container) {
+      const key = getAiKey();
+      if (!key) return;
+      const model = localStorage.getItem(AI_MODEL_STORAGE) || "deepseek-chat";
+      try {
+        const response = await fetch("https://api.deepseek.com/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${key}`
+          },
+          body: JSON.stringify({
+            model,
+            temperature: .1,
+            max_tokens: 700,
+            response_format: { type: "json_object" },
+            messages: [
+              {
+                role: "system",
+                content: "你是大学英语四级词典。只返回JSON：{\"results\":[{\"term\":\"英文或中文词条\",\"phonetic\":\"音标\",\"meaning\":\"中文释义，英文查询时给出简洁准确释义\",\"example\":\"四六级风格英文例句\"}]}。最多给出5条；英文输入查询英文词并给中文释义，中文输入给出对应英文表达。不要编造不存在的高频词。"
+              },
+              { role: "user", content: query }
+            ]
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload?.error?.message || "DeepSeek 查询失败");
+        }
+        recordAiUsage(payload.usage, model);
+        const result = extractJsonObject(payload?.choices?.[0]?.message?.content || "{}");
+        const results = Array.isArray(result.results) ? result.results : [];
+        if (!results.length) throw new Error("没有查询结果");
+        container.innerHTML = results.map(item => `
+          <div class="dictionary-row">
+            <button class="small-icon" data-speak-word="${escapeAttribute(item.term || query)}" aria-label="播放发音">${ICONS.sound}</button>
+            <div class="dictionary-row-main">
+              <div class="dictionary-word-line">
+                <span class="word-code">DeepSeek</span>
+                <strong>${escapeHtml(item.term || query)}</strong>
+                <span class="dictionary-phonetic">${item.phonetic ? `/${escapeHtml(String(item.phonetic).replace(/^\/|\/$/g, ""))}/` : ""}</span>
+              </div>
+              <div class="dictionary-meaning">${escapeHtml(item.meaning || "")}</div>
+              ${item.example ? `<div class="dictionary-meaning">例：${escapeHtml(item.example)}</div>` : ""}
+            </div>
+          </div>
+        `).join("");
+      } catch (error) {
+        container.innerHTML = `
+          <div class="dictionary-empty">
+            DeepSeek 查询失败：${escapeHtml(error.message || "请检查 Key、网络或余额")}
+          </div>
+        `;
+      }
     }
 
     function studyWords() {
@@ -5979,6 +6045,12 @@
       const speakButton = event.target.closest("[data-speak-id]");
       if (speakButton) {
         speak(WORD_BY_ID.get(speakButton.dataset.speakId)?.word);
+        return;
+      }
+
+      const speakWordButton = event.target.closest("[data-speak-word]");
+      if (speakWordButton) {
+        speak(speakWordButton.dataset.speakWord);
         return;
       }
 
