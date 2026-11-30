@@ -2724,6 +2724,10 @@
       backdrop-filter: none;
     }
 
+    #ai-settings-modal {
+      z-index: 130;
+    }
+
     #word-translation-modal .word-popover {
       pointer-events: auto;
       box-shadow: 0 18px 55px rgba(16, 37, 75, .24);
@@ -4216,9 +4220,14 @@
         lang === "en" ? "英文词语翻译" : "中文词语翻译";
       if (!key) {
         const local = localWordTranslation(phrase, lang);
-        target.innerHTML = local
-          ? `<p class="helper">来自内置词汇词库；配置 DeepSeek Key 可获得语境翻译。</p>${local}`
-          : '<p class="helper">内置词库未找到结果。请先在“专项”顶部配置 DeepSeek API Key，再进行语境翻译。</p>';
+        if (local) {
+          target.innerHTML = `<p class="helper">来自内置词汇词库；配置 DeepSeek Key 可获得语境翻译。</p>${local}`;
+          return;
+        }
+        target.innerHTML = `
+          <p class="helper">本地词库未收录该词。填写一次 DeepSeek Key 后会自动进行在线语境翻译。</p>
+          <button class="primary-button" data-action="open-ai-settings">填写 Key</button>
+        `;
         return;
       }
       target.innerHTML = '<p class="helper">正在翻译…</p>';
