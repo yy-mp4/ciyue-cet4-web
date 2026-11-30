@@ -2539,11 +2539,6 @@
       background: linear-gradient(135deg, #6F5CE8, #0A59F7);
     }
 
-    .ai-score-actions .ai-config {
-      color: var(--blue);
-      background: #EAF2FF;
-    }
-
     .ai-review h3 {
       color: var(--blue);
     }
@@ -3124,7 +3119,6 @@
           <p>随机抽取中文句子，或整篇逐句翻译，实时对照参考译文评分。</p>
         </button>
       </div>
-      <p class="helper">仅载入 PDF 中可正确识别的文字内容；扫描图片页不纳入题库。</p>
     </section>
 
     <section id="exam-home-screen" class="screen">
@@ -3363,9 +3357,7 @@
       combo: 0,
       sessionCorrect: 0,
       sessionXp: 0,
-      sessionNewMastered: 0,
       sessionMistakes: new Set(),
-      sessionSettings: null,
       wrongPracticeOnly: false,
       studyUnit: 1,
       studyLesson: "all",
@@ -3596,12 +3588,6 @@
         unit: unit.unit,
         id: `${unit.unit}:${item.word}`
       }));
-    }
-
-    function studyKnownCount(unitNumber) {
-      return (UNIT_BY_NUMBER.get(unitNumber)?.words || []).filter(item => {
-        return getWordProgress(`${unitNumber}:${item.word}`).studyKnown;
-      }).length;
     }
 
     function renderStudy() {
@@ -4393,9 +4379,9 @@
             ? "选择一篇真题，在同一答题区完成整篇翻译，提交后显示总评分和完整参考译文。"
             : "选择一篇真题，保留整篇模式并按中文句子顺序逐句翻译。";
       } else if (ui.examMode === "random") {
-        helper.textContent = `从 ${total} 道可识别真题中随机抽取 ${Math.min(ui.examCount, total)} 道。`;
+        helper.textContent = `从 ${total} 道历年真题中随机抽取 ${Math.min(ui.examCount, total)} 道。`;
       } else {
-        helper.textContent = `完整练习所选真题中全部可识别题目。`;
+        helper.textContent = "完整练习所选真题中的全部题目。";
       }
       document.getElementById("exam-start-button").disabled = sources.length === 0;
     }
@@ -4504,7 +4490,7 @@
     function startExam() {
       ui.examQueue = buildExamQueue();
       if (!ui.examQueue.length) {
-        showToast("当前题库没有可练习内容");
+        showToast("当前范围暂无可用练习");
         return;
       }
       ui.examIndex = 0;
@@ -5132,7 +5118,7 @@
       const item = ui.examQueue[ui.examIndex];
       document.getElementById("model-answer-wrap").innerHTML = item.model
         ? `<section class="model-answer"><strong>参考范文</strong>${renderSelectableText(item.model, "en", "写作参考范文")}<p class="word-select-hint">可点击英文单词或多选词组查看中文释义。</p></section>`
-        : '<p class="helper">该套题未成功提取参考范文。</p>';
+        : '<p class="helper">该题暂未附参考范文。</p>';
       showToast(`本次评分 ${result.total.toFixed(1)} / 15`);
     }
 
@@ -5215,14 +5201,6 @@
           || ui.selectedLesson === "all"
           || item.lesson === ui.selectedLesson;
       });
-    }
-
-    function chooseQuestionMode() {
-      if (ui.mode !== "mixed") return ui.mode;
-      const roll = Math.random();
-      if (roll < .48) return "word";
-      if (roll < .82) return "meaning";
-      return "spell";
     }
 
     function weightedWordPool(items) {
@@ -5417,13 +5395,11 @@
         ? balancedAllUnitsQueue(settings.count)
         : buildSessionQueue(pool, settings.count);
       rememberQuestions(chosen);
-      ui.sessionSettings = settings;
       ui.queue = chosen.map(item => buildQuestion(item, chooseQuestionModeForSettings(settings.mode)));
       ui.questionIndex = 0;
       ui.combo = 0;
       ui.sessionCorrect = 0;
       ui.sessionXp = 0;
-      ui.sessionNewMastered = 0;
       ui.sessionMistakes = new Set();
       showScreen("game");
       renderQuestion();
@@ -5602,7 +5578,6 @@
       ui.answered = true;
       const item = ui.current;
       const progress = getWordProgress(item.id);
-      const oldMastered = Boolean(progress.mastered);
       progress.seen += 1;
       progress.lastSeen = Date.now();
       if (correct) {
@@ -5611,7 +5586,6 @@
         progress.correct += 1;
         progress.streak += 1;
         progress.mastered = progress.streak >= 2;
-        if (progress.mastered && !oldMastered) ui.sessionNewMastered += 1;
         if (progress.mastered) removeWrongWord(item.id);
         const earnedXp = 10 + Math.min(10, ui.combo * 2);
         state.xp += earnedXp;
